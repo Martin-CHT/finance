@@ -43,6 +43,12 @@
 
     /* ─────────────  KONSTANTY  ───────────── */
     var COOKIE_DAYS = 365;
+    // Sdílené základní UX: viditelný keyboard focus a respekt k omezené animaci.
+    var uxStyle = document.createElement('style');
+    uxStyle.textContent = 'button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}' +
+        '@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}' +
+        '@media(max-width:700px){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}main{min-width:0}}';
+    document.head.appendChild(uxStyle);
 
     /* URL Apps Script Web App, který hostí účty Finance Terminalu.
        Pokud se rozhodnete změnit / přesunout backend, stačí upravit
@@ -321,7 +327,12 @@
     }
 
     /* ════════════  3) postMessage HANDLER PRO TÉMA  ════════════ */
+    // Ostatní moduly mají vlastní listenery tématu; nedovol cizímu oknu změnit nastavení.
+    window.addEventListener('message', function(e) {
+        if (e.data?.type === 'finance-theme' && (e.origin !== location.origin || e.source !== window.parent)) e.stopImmediatePropagation();
+    }, true);
     window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin || e.source !== window.parent) return;
         try {
             if (e.data && e.data.type === 'finance-theme' && e.data.theme) {
                 var t = e.data.theme === 'dark' ? 'dark' : 'light';
@@ -589,7 +600,7 @@
         } catch (e) {}
         try {
             if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'fc-session-change', session: getSession() }, '*');
+                window.parent.postMessage({ type: 'fc-session-change' }, location.origin);
             }
         } catch (e) {}
     }
@@ -1241,7 +1252,7 @@
         try {
             window.dispatchEvent(new CustomEvent('fc-sync-state', { detail: { busy: !!busy, errored: !!errored } }));
             if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'fc-sync-state', busy: !!busy, errored: !!errored }, '*');
+                window.parent.postMessage({ type: 'fc-sync-state', busy: !!busy, errored: !!errored }, location.origin);
             }
         } catch (e) {}
     }

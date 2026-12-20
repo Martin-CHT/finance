@@ -16,8 +16,12 @@
 (function () {
     'use strict';
 
-    var VERSION = 'v3';
+    var VERSION = 'v4';
     var CACHE_PREFIX = 'fc_tw_css_';
+    // Uvolni jen staré, znovuvytvořitelné CSS cache, nikdy finanční data.
+    try {
+        Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX) && !k.startsWith(CACHE_PREFIX + VERSION + '_')).forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
 
     /* Klíč modulu — co odlišuje jeden modul od druhého.
        Pozn.: skript běží v <head>, querySelectorAll nad body by ještě nic nevrátil,
@@ -66,6 +70,7 @@
                 var css = '';
                 var styles = document.head.querySelectorAll('style');
                 for (var i = 0; i < styles.length; i++) {
+                    if (styles[i].id === "fc-tw-cached") continue;
                     var t = styles[i].textContent || '';
                     // Tailwind generovaný CSS obsahuje vždy --tw-* CSS proměnné
                     if (t.indexOf('--tw-') !== -1) {
@@ -93,8 +98,8 @@
         st.setAttribute('data-fc-tw-cached', '1');
         st.textContent = cached;
         document.head.appendChild(st);
-    } else {
-        // Cache miss — loadni CDN, captureni výsledek na příště.
-        loadCDNAndCache();
     }
+    // Z cache zobrazíme okamžitý styl, ale dynamický obsah (grafy, tabulky, nové cíle)
+    // stále potřebuje JIT. Service worker drží CDN skript lokálně po prvním načtení.
+    loadCDNAndCache();
 })();

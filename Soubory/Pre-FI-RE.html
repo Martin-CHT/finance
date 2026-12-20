@@ -77,9 +77,9 @@
     <!-- KPI -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="kpi-card">
-            <div class="kpi-label">Aktuální majetek</div>
+            <div class="kpi-label">Kapitál pro FIRE</div>
             <div id="kpiCurrent" class="kpi-value text-sky-400">0 Kč</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Investice + spoření + nemovitosti</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Kapitál dostupný pro dlouhodobé čerpání</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-label">FIRE číslo (cíl)</div>
@@ -105,7 +105,7 @@
             <button class="scenario" data-sc="coast">Coast FIRE</button>
         </div>
         <p id="scenarioDesc" class="text-[11px] text-slate-500 leading-relaxed">
-            Standard FIRE: 25× ročních výdajů (~4% withdrawal rate). Klasický „Trinity Study" výpočet — 95% historická úspěšnost 30letého výběru.
+            Standard FIRE: 25× ročních výdajů (~4% withdrawal rate). Historické vodítko pro cca 30 let; další výběry se indexují o inflaci. Výsledek není zaručený.
         </p>
     </section>
 
@@ -116,7 +116,7 @@
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-                <label class="fld">Aktuální majetek (Kč)</label>
+                <label class="fld">Kapitál pro FIRE (Kč)</label>
                 <input id="inpCurrent" type="text" inputmode="decimal" data-fc-numfmt class="input" value="500000">
             </div>
             <div>
@@ -136,7 +136,7 @@
             <div>
                 <label class="fld">Withdrawal rate (% / rok)</label>
                 <input id="inpWR" type="number" min="2" max="8" step="0.1" class="input" value="4">
-                <p class="text-[10px] text-slate-600 mt-1">4% = bezpečné dlouhodobé čerpání</p>
+                <p class="text-[10px] text-slate-600 mt-1">4 % = historické vodítko, ne garance</p>
             </div>
             <div>
                 <label class="fld">Tvůj věk</label>
@@ -158,7 +158,7 @@
         </h2>
         <div style="height:340px;"><canvas id="chartFire"></canvas></div>
         <p class="text-[11px] text-slate-500 mt-2">
-            Černá čára = aktuální plán. Zelená přerušovaná = FIRE číslo. Křižovatka = okamžik, kdy můžeš ukončit pracovní život.
+            Černá čára = aktuální plán. Zelená přerušovaná = FIRE číslo. Průsečík = odhad dosažení cíle, nikoli jistota bezpečného ukončení práce.
         </p>
     </section>
 
@@ -235,7 +235,7 @@
         document.querySelectorAll('.scenario').forEach(b => b.classList.toggle('active', b.dataset.sc === sc));
         const descs = {
             lean:     'Lean FIRE: žiješ skromně, výdaje sníženy na ~70% současných. FIRE číslo je nižší — dosažení rychleji, ale s menším komfortem.',
-            standard: 'Standard FIRE: 25× ročních výdajů (~4% withdrawal rate). Klasický „Trinity Study" výpočet — 95% historická úspěšnost 30letého výběru.',
+            standard: 'Standard FIRE: 25× ročních výdajů (~4% withdrawal rate). Historické vodítko pro cca 30 let; další výběry se indexují o inflaci. Výsledek není zaručený.',
             fat:      'Fat FIRE: komfortní penze, výdaje +50% současných. FIRE číslo je vyšší — bere déle, ale máš velkou rezervu.',
             coast:    'Coast FIRE: bod, kdy už nemusíš spořit. Stávající majetek samovolně doroste na FIRE číslo díky složenému úroku.'
         };
@@ -252,7 +252,7 @@
         return e;
     }
     function fireNumber() {
-        return effectiveExpenses() * (100 / state.wr);
+        return state.wr > 0 && state.wr <= 100 && effectiveExpenses() > 0 ? effectiveExpenses() * (100 / state.wr) : NaN;
     }
     function projectCapital(years) {
         // monthly contributions + monthly compounding for smoothness
@@ -262,13 +262,14 @@
         let cap = state.current;
         pts.push({ year: 0, cap });
         for (let m = 1; m <= months; m++) {
-            cap = cap * (1 + r_m) + state.savings;
+            cap = cap * (1 + r_m) + (state.scenario === "coast" ? 0 : state.savings);
             if (m % 12 === 0) pts.push({ year: m/12, cap });
         }
         return pts;
     }
     function yearsToFire() {
         const target = fireNumber();
+        if (!Number.isFinite(target) || state.ret <= -100) return null;
         if (state.current >= target) return 0;
         const r_m = Math.pow(1 + state.ret/100, 1/12) - 1;
         let cap = state.current;
@@ -289,13 +290,16 @@
         const years = yearsToFire();
         document.getElementById('kpiCurrent').textContent = fmtCZK(state.current);
         document.getElementById('kpiFire').textContent = fmtCZK(target);
-        document.getElementById('kpiFireSub').textContent = `${(100/state.wr).toFixed(0)}× ročních výdajů (${state.wr}% withdrawal)`;
-        if (years === null) {
+        document.getElementById('kpiFireSub').textContent = `${state.wr > 0 ? (100/state.wr).toFixed(1) : "—"}× ročních výdajů (${state.wr}% čerpání)`;
+        if (!Number.isFinite(target)) {
+            document.getElementById("kpiYears").textContent = "—";
+            document.getElementById("kpiYearsSub").textContent = "Zadej kladné roční výdaje a sazbu čerpání.";
+        } else if (years === null) {
             document.getElementById('kpiYears').textContent = '> 100 let';
             document.getElementById('kpiYearsSub').textContent = 'cíl je nedosažitelný — zvedni úspory nebo sniž výdaje';
         } else if (years === 0) {
             document.getElementById('kpiYears').textContent = 'HOTOVO';
-            document.getElementById('kpiYearsSub').textContent = `Můžeš odejít. FIRE věk: ${state.age} let`;
+            document.getElementById('kpiYearsSub').textContent = `Modelový cíl dosažen. Věk: ${state.age} let`;
         } else {
             const y = Math.floor(years);
             const months = Math.round((years - y) * 12);
@@ -679,15 +683,15 @@
 
     function autofill() {
         const d = gatherModuleData();
-        const totalAssets = d.totalAssets;
+        const fireCapital = d.assets.filter(a => a.key === "investice").reduce((sum,a) => sum + a.value, 0);
         const monthlyExpenses = d.monthlyExpenses;
         const monthlySavings = d.monthlySavings;
         const sources = d.sources;
 
         let summary = [];
-        if (totalAssets) {
-            document.getElementById('inpCurrent').value = Math.round(totalAssets);
-            summary.push(`Aktuální majetek: ${fmtCZK(totalAssets)}`);
+        if (d.assets.length) {
+            document.getElementById('inpCurrent').value = Math.round(fireCapital);
+            summary.push(`Kapitál pro FIRE (odhad investic a penze): ${fmtCZK(fireCapital)}. Doplň ručně jen další dostupný a nezapočtený kapitál.`);
         }
         if (monthlyExpenses) {
             // Ročně, ne měsíčně — pole inpExpenses je roční
@@ -753,7 +757,7 @@
             </div>
             <div>${rows}</div>
             ${loanRows ? `<div class="mt-3 pt-3 border-t border-slate-800"><div class="text-[10px] uppercase tracking-wider text-slate-500 mb-1">Dluhy (do FIRE se neodečítají)</div>${loanRows}</div>` : ''}
-            <p class="text-[10px] text-slate-600 mt-3">Hodnoty se čtou z ostatních modulů. „Aktuální majetek" ve výpočtu nahoře vyplníš tlačítkem <b>Auto-vyplnit z modulů</b> = Majetek celkem (${fmtCZK(d.totalAssets)}).</p>`;
+            <p class="text-[10px] text-slate-600 mt-3">Hodnoty zde slouží k přehledu majetku. Auto-vyplnění FIRE použije jen odhad modulu Investice &amp; Penze. Ostatní dostupný kapitál (volné úspory, aktuální hodnotu BTC či broker) doplň ručně, bez dvojího započtení a bez nedostupných peněz.</p>`;
     }
 
     // ─── AI ───

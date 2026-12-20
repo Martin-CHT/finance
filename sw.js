@@ -10,7 +10,7 @@
      • Google Fonts → cache-first (mění se zřídka).
    ════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'fc-v3';
+const VERSION = 'fc-v4';
 const APP_CACHE = 'fc-app-' + VERSION;
 const CDN_CACHE = 'fc-cdn-' + VERSION;
 
@@ -23,6 +23,8 @@ const APP_FILES = [
   './icon-maskable.svg',
   './Soubory/finance-common.js',
   './Soubory/tailwind-loader.js',
+  './Soubory/retirement-plan.js',
+  './Soubory/retirement-plan.css',
   './Soubory/Nastavení.html',
   './Soubory/Příjmy-Výdaje.html',
   './Soubory/Spoření.html',
@@ -82,7 +84,8 @@ function isAIProvider(req) {
 }
 function isAppShell(req) {
   // Stejný origin jako SW
-  return new URL(req.url).origin === self.location.origin;
+  const url = new URL(req.url);
+  return url.origin === self.location.origin && APP_FILES.some(file => new URL(file, self.registration.scope).pathname === url.pathname);
 }
 function isCDN(req) {
   const u = req.url || '';
@@ -122,7 +125,7 @@ self.addEventListener('fetch', (e) => {
         return resp;
       } catch (err) {
         // Offline + ne v cache → vrátíme nejbližší (např. index.html)
-        const fallback = await cache.match('./index.html');
+        const fallback = req.mode === 'navigate' ? await cache.match('./index.html') : null;
         return fallback || new Response('Offline', { status: 503, statusText: 'Offline' });
       }
     })());

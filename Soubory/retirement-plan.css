@@ -1,0 +1,24 @@
+/* Samostatný panel funguje i v offline režimu bez Tailwind CDN. */
+.rp-panel { --rp-bg:#0f172a; --rp-surface:#172338; --rp-border:#334155; --rp-text:#e2e8f0; --rp-muted:#a5b4c7; --rp-accent:#5eead4; color:var(--rp-text); background:var(--rp-bg); border:1px solid var(--rp-border); border-radius:12px; margin:0 0 16px; overflow:hidden; font-size:13px; line-height:1.55; }
+html.light .rp-panel { --rp-bg:#fff; --rp-surface:#f1f5f9; --rp-border:#cbd5e1; --rp-text:#172033; --rp-muted:#475569; --rp-accent:#0f766e; }
+.rp-panel summary { cursor:pointer; padding:14px 16px; font-weight:700; color:var(--rp-text); }
+.rp-panel summary strong { color:var(--rp-accent); margin-inline-start:.5rem; display:inline-block; }
+.rp-body { padding:0 16px 16px; }
+.rp-body p { margin:8px 0 12px; color:var(--rp-muted); }
+.rp-grid, .rp-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:10px; margin:12px 0; }
+.rp-grid label { display:flex; flex-direction:column; gap:5px; min-width:0; color:var(--rp-muted); font-weight:600; }
+.rp-grid input, .rp-grid select { width:100%; min-width:0; min-height:40px; padding:8px; border:1px solid var(--rp-border); border-radius:6px; background:var(--rp-surface); color:var(--rp-text); font-size:13px; box-sizing:border-box; }
+.rp-grid input:invalid { border-color:#ef4444; }
+.rp-results > div { background:var(--rp-surface); border:1px solid var(--rp-border); border-radius:8px; padding:10px; min-width:0; }
+.rp-results small { display:block; color:var(--rp-muted); font-size:12px; }
+.rp-results strong { display:block; font-size:16px; margin-top:4px; color:var(--rp-accent); overflow-wrap:anywhere; }
+.rp-use { border:1px solid var(--rp-border); border-radius:6px; padding:8px 12px; color:var(--rp-accent); background:var(--rp-surface); cursor:pointer; }
+.rp-progress progress { display:block; width:100%; accent-color:var(--rp-accent); margin:4px 0 12px; }
+.rp-progress span { float:right; }
+.rp-compare { color:var(--rp-muted); font-size:12px; margin:10px 0; }
+.rp-simulation { border-top:1px solid var(--rp-border); margin-top:12px; }
+.rp-simulation summary { padding:10px 0; }
+.rp-warning { border-left:3px solid #d97706; padding-left:10px; font-size:12px; }
+.rp-warning a { color:var(--rp-accent); text-decoration:underline; }
+.rp-panel [hidden] { display:none !important; }
+.rp-panel :focus-visible { outline:2px solid var(--rp-accent); outline-offset:3px; }
